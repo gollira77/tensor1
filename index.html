@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>TensorFlow.js - Modelo</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial;
+  background: #0f172a;
+  color: white;
+  display: flex;
+  justify-content: center;
+}
+
+.container {
+  width: 420px;
+  margin-top: 40px;
+}
+
+.card {
+  background: #1e293b;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+h1, h2 {
+  text-align: center;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  background: #7c3aed;
+  border: none;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #6d28d9;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+  border: none;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 12px;
+  background: #334155;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+#progress {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+  transition: width 0.1s;
+}
+
+.info {
+  font-size: 14px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+#result {
+  text-align: center;
+  margin-top: 15px;
+  font-size: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>TensorFlow.js</h1>
+  <p style="text-align:center;">Modelo: y = 2x + 6</p>
+
+  <div class="card">
+    <h2>Entrenamiento</h2>
+
+    <div class="progress-bar">
+      <div id="progress"></div>
+    </div>
+
+    <div class="info" id="epoch">Época: 0 / 500</div>
+    <div class="info" id="loss">Loss: -</div>
+    <div class="info" id="status">Esperando entrenamiento</div>
+
+    <button onclick="trainModel()">Entrenar modelo</button>
+  </div>
+
+  <div class="card">
+    <h2>Predicción</h2>
+
+    <input type="number" id="inputX" placeholder="Ingrese valor de X">
+
+    <button onclick="predict()">Predecir</button>
+
+    <div id="result">---</div>
+  </div>
+</div>
+
+<script>
+let model;
+let trained = false;
+
+async function trainModel() {
+
+  document.getElementById("status").innerText = "Entrenando...";
+  
+  model = tf.sequential();
+  model.add(tf.layers.dense({ units: 1, inputShape: [1] }));
+
+  model.compile({
+    loss: 'meanSquaredError',
+    optimizer: tf.train.sgd(0.01) 
+  });
+
+  const xs = tf.tensor2d([-6,-5,-4,-3,-2,-1,0,1,2], [9,1]);
+
+  const ys = tf.tensor2d([
+    -6,-4,-2,0,2,4,6,8,10
+  ], [9,1]);
+
+  const epochs = 500;
+
+  await model.fit(xs, ys, {
+    epochs: epochs,
+    callbacks: {
+      onEpochEnd: (epoch, logs) => {
+
+        let percent = ((epoch + 1) / epochs) * 100;
+
+        document.getElementById("progress").style.width = percent + "%";
+
+        document.getElementById("epoch").innerText =
+          `Época: ${epoch + 1} / ${epochs}`;
+
+        document.getElementById("loss").innerText =
+          `Loss: ${logs.loss.toFixed(6)}`;
+
+        document.getElementById("status").innerText =
+          `Entrenando... ${Math.round(percent)}%`;
+      }
+    }
+  });
+
+  trained = true;
+
+  document.getElementById("status").innerText =
+    "✅ Modelo entrenado correctamente";
+}
+
+function predict() {
+
+  if (!trained) {
+    alert("Primero entrena el modelo");
+    return;
+  }
+
+  const x = parseFloat(document.getElementById("inputX").value);
+
+  const prediction = model.predict(tf.tensor2d([x], [1,1]));
+  const y = prediction.dataSync()[0];
+
+  document.getElementById("result").innerText =
+    `Resultado: ${y.toFixed(3)}`;
+}
+</script>
+
+</body>
+</html>
